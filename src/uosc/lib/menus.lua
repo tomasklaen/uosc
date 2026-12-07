@@ -270,12 +270,14 @@ function create_select_tracklist_type_menu_opener(opts)
 				if track['demux-samplerate'] then h(string.format('%.3gkHz', track['demux-samplerate'] / 1000)) end
 				if track.forced then h(t('forced')) end
 				if track.default then h(t('default')) end
-				if track.external and track.title and escaped_filename then
-					local extension = track.title:match('%.([^%.]+)$')
-					if extension then
-						track.title = trim(track.title:gsub(escaped_filename .. '%.?', ''):gsub('%.?([^%.]+)$', ''))
-						if track.title == '' or track.lang and track.title:lower() == track.lang:lower() then
-							track.title = nil
+				if track.external then
+					if track.title and escaped_filename then
+						local extension = track.title:match('%.([^%.]+)$')
+						if extension then
+							track.title = trim(track.title:gsub(escaped_filename .. '%.?', ''):gsub('%.?([^%.]+)$', ''))
+							if track.title == '' or track.lang and track.title:lower() == track.lang:lower() then
+								track.title = nil
+							end
 						end
 					end
 					h(t('external'))
