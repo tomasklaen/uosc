@@ -219,9 +219,9 @@ config = {
 				if name and color
 					and name:match('^[a-zA-Z0-9_]+$') and color:match('^[a-fA-F0-9]+$')
 					and (#color == 6 or #color == 8) then
-					local range = serialize_rgba(name_color[2])
-					range.patterns = alt_patterns[name]
-					ranges[name_color[1]] = range
+					local range = serialize_rgba(color)
+					range.patterns = alt_patterns[name] or {name}
+					ranges[name] = range
 				end
 			end
 		end

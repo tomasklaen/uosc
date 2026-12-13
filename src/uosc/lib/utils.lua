@@ -55,7 +55,7 @@ do
 	-- alphanum sorting for humans in Lua
 	-- http://notebook.kulchenko.com/algorithms/alphanumeric-natural-sorting-for-humans-in-lua
 	local function padnum(n)
-		return ("%03d%s"):format(#n, n)
+		return ('%03d%s'):format(#n, n)
 	end
 
 	local function sort_lua(strings)
@@ -135,7 +135,7 @@ end
 function get_point_to_rectangle_proximity(point, rect)
 	local dx = math.max(rect.ax - point.x, point.x - rect.bx)
 	local dy = math.max(rect.ay - point.y, point.y - rect.by)
-	local distance = math.sqrt(math.max(0, dx)^2 + math.max(0, dy)^2)
+	local distance = math.sqrt(math.max(0, dx) ^ 2 + math.max(0, dy) ^ 2)
 	return distance + math.min(0, math.max(dx, dy))
 end
 
@@ -243,11 +243,11 @@ function points_to_bezier(points)
 	for i = 1, xy_pairs - 1 do
 		local p0x, p0y = get_xy(math.max(i - 1, 1))
 		local p1x, p1y = get_xy(i)
-		local p2x, p2y = get_xy(i+1)
+		local p2x, p2y = get_xy(i + 1)
 		local p3x, p3y = get_xy(math.min(i + 2, xy_pairs))
 		local cp1x, cp1y, cp2x, cp2y = catmullrom_to_bezier(p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y)
 		local n = #curve
-		curve[n+1], curve[n+2], curve[n+3], curve[n+4], curve[n+5], curve[n+6] =
+		curve[n + 1], curve[n + 2], curve[n + 3], curve[n + 4], curve[n + 5], curve[n + 6] =
 			cp1x, cp1y, cp2x, cp2y, p2x, p2y
 	end
 	return curve
@@ -705,31 +705,27 @@ end
 function serialize_chapter_ranges(normalized_chapters)
 	local ranges = {}
 	local simple_ranges = {
-		{
-			name = 'openings',
+		openings = {
 			patterns = {
 				'^op ', '^op$', ' op$',
 				'^opening$', ' opening$',
 			},
 			requires_next_chapter = true,
 		},
-		{
-			name = 'intros',
+		intros = {
 			patterns = {
 				'^intro$', ' intro$',
 				'^avant$', '^prologue$',
 			},
 			requires_next_chapter = true,
 		},
-		{
-			name = 'endings',
+		endings = {
 			patterns = {
 				'^ed ', '^ed$', ' ed$',
 				'^ending ', '^ending$', ' ending$',
 			},
 		},
-		{
-			name = 'outros',
+		outros = {
 			patterns = {
 				'^outro$', ' outro$',
 				'^closing$', '^closing ',
@@ -737,12 +733,18 @@ function serialize_chapter_ranges(normalized_chapters)
 			},
 		},
 	}
+	local advanced_range_names = create_set({'ads'})
 	local sponsor_ranges = {}
 
-	-- Extend with alt patterns
-	for _, meta in ipairs(simple_ranges) do
-		local alt_patterns = config.chapter_ranges[meta.name] and config.chapter_ranges[meta.name].patterns
-		if alt_patterns then meta.patterns = itable_join(meta.patterns, alt_patterns) end
+	-- Extend simple ranges with user config
+	for name, config_meta in pairs(config.chapter_ranges) do
+		if not advanced_range_names[name] then
+			if simple_ranges[name] then
+				simple_ranges[name].patterns = itable_join(simple_ranges[name].patterns, config_meta.patterns)
+			else
+				simple_ranges[name] = config_meta
+			end
+		end
 	end
 
 	-- Clone chapters
@@ -751,8 +753,8 @@ function serialize_chapter_ranges(normalized_chapters)
 
 	for i, chapter in ipairs(chapters) do
 		-- Simple ranges
-		for _, meta in ipairs(simple_ranges) do
-			if config.chapter_ranges[meta.name] then
+		for name, meta in pairs(simple_ranges) do
+			if config.chapter_ranges[name] then
 				local match = itable_find(meta.patterns, function(p) return chapter.lowercase_title:find(p) end)
 				if match then
 					local next_chapter = chapters[i + 1]
@@ -760,7 +762,7 @@ function serialize_chapter_ranges(normalized_chapters)
 						ranges[#ranges + 1] = table_assign({
 							start = chapter.time,
 							['end'] = next_chapter and next_chapter.time or math.huge,
-						}, config.chapter_ranges[meta.name])
+						}, config.chapter_ranges[name])
 					end
 				end
 			end
@@ -999,7 +1001,9 @@ function load_youtube_heatmap()
 	-- Match mpv's ytdl whitelist
 	if not (state.path:match('^https?://%w+%.youtube%.com/') or
 			state.path:match('^https?://youtube%.com/') or
-			state.path:match('^https?://youtu%.be/')) then return end
+			state.path:match('^https?://youtu%.be/')) then
+		return
+	end
 
 	local r = mp.get_property_native('user-data/mpv/ytdl/json-subprocess-result')
 	local ytdl_result = r and utils.parse_json(r.stdout)
