@@ -1147,7 +1147,7 @@ mp.register_script_message('menu-action', function(name, ...)
 	if menu then
 		local method = ({
 			['search-cancel'] = 'search_cancel',
-			['search-query-update'] = 'search_query_update',
+			['search-query-update'] = 'search_query_replace',
 		})[name]
 		if method then menu[method](menu, ...) end
 	end
