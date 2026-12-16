@@ -850,7 +850,7 @@ function search_items(items, query, recursive, prefix)
 	for _, item in ipairs(items) do
 		if item.selectable ~= false then
 			local prefixed_title = prefix and prefix .. ' / ' .. (item.title or '') or item.title
-			haystacks[#haystacks + 1] = item.title
+			haystacks[#haystacks + 1] = item.title or ''
 			flat_items[#flat_items + 1] = item
 
 			if item.items and recursive then
