@@ -951,7 +951,7 @@ bind_command('show-in-directory', function()
 
 		-- Fallback opens the folder with xdg-open instead
 		if result.status ~= 0 then
-			utils.subprocess({args = {'xdg-open', serialize_path(state.path).dirname}, cancellable = false})
+			utils.subprocess_detached({args = {'xdg-open', serialize_path(state.path).dirname}, cancellable = false})
 		end
 	end
 end)
