@@ -187,6 +187,66 @@ local function unicode_to_utf8(unicode)
 	end
 end
 
+-- Uppercase letters outside of ASCII: {first, last, offset to lowercase, step}
+---@type {[1]: integer; [2]: integer; [3]: integer; [4]: integer}[]
+local uppercase_ranges = {
+	-- Latin
+	{0x00C0, 0x00D6, 32,   1},
+	{0x00D8, 0x00DE, 32,   1},
+	{0x0100, 0x012E, 1,    2},
+	{0x0132, 0x0136, 1,    2},
+	{0x0139, 0x0147, 1,    2},
+	{0x014A, 0x0176, 1,    2},
+	{0x0178, 0x0178, -121, 1},
+	{0x0179, 0x017D, 1,    2},
+	{0x018F, 0x018F, 202,  1},
+	{0x01A0, 0x01A4, 1,    2},
+	{0x01AF, 0x01AF, 1,    1},
+	{0x01CD, 0x01DB, 1,    2},
+	{0x01DE, 0x01EE, 1,    2},
+	{0x01F8, 0x021E, 1,    2},
+	{0x0222, 0x0232, 1,    2},
+	{0x1E00, 0x1E94, 1,    2},
+	{0x1EA0, 0x1EFE, 1,    2},
+	-- Greek
+	{0x0386, 0x0386, 38,   1},
+	{0x0388, 0x038A, 37,   1},
+	{0x038C, 0x038C, 64,   1},
+	{0x038E, 0x038F, 63,   1},
+	{0x0391, 0x03A1, 32,   1},
+	{0x03A3, 0x03AB, 32,   1},
+	{0x03C2, 0x03C2, 1,    1}, -- final sigma, has the same uppercase as sigma
+	-- Cyrillic
+	{0x0400, 0x040F, 80,   1},
+	{0x0410, 0x042F, 32,   1},
+	{0x0460, 0x0480, 1,    2},
+	{0x048A, 0x04BE, 1,    2},
+	{0x04C0, 0x04C0, 15,   1},
+	{0x04C1, 0x04CD, 1,    2},
+	{0x04D0, 0x052E, 1,    2},
+	-- Armenian
+	{0x0531, 0x0556, 48,   1},
+}
+
+---@type table<string, string>
+local lowercase_map = {}
+for _, range in ipairs(uppercase_ranges) do
+	for unicode = range[1], range[2], range[4] do
+		lowercase_map[unicode_to_utf8(unicode)] = unicode_to_utf8(unicode + range[3])
+	end
+end
+
+---Lowercase letters outside of ASCII, which `string.lower` doesn't handle.
+---The result has the same byte length, so byte positions in it are also valid in `str`.
+---@param str string
+---@return string
+function lower_non_ascii(str)
+	-- Matches all of the 2 and 3 byte characters that are in the map
+	str = str:gsub('[\195-\213][\128-\191]', lowercase_map)
+	str = str:gsub('\225[\184-\187][\128-\191]', lowercase_map)
+	return str
+end
+
 ---Update osd resolution if valid
 ---@param width integer
 ---@param height integer
