@@ -815,7 +815,7 @@ end
 function Menu:search_internal(menu_id, no_select_first)
 	local menu = self:get_menu(menu_id)
 	if not menu then return end
-	local query = menu.search.query:lower()
+	local query = lower_non_ascii(menu.search.query):lower()
 	if query == '' then
 		-- Reset menu state to what it was before search
 		for key, value in pairs(menu.search.source) do menu[key] = value end
@@ -850,7 +850,8 @@ function search_items(items, query, recursive, prefix)
 	for _, item in ipairs(items) do
 		if item.selectable ~= false then
 			local prefixed_title = prefix and prefix .. ' / ' .. (item.title or '') or item.title
-			haystacks[#haystacks + 1] = item.title or ''
+			-- ASCII is left to fzy, as it gives a bonus to capital letters
+			haystacks[#haystacks + 1] = lower_non_ascii(item.title or '')
 			flat_items[#flat_items + 1] = item
 
 			if item.items and recursive then
@@ -864,14 +865,13 @@ function search_items(items, query, recursive, prefix)
 	local fuzzy = fzy.filter(query, haystacks, false)
 	for _, match in ipairs(fuzzy) do
 		local idx, positions, score = match[1], match[2], match[3]
-		local matched_title = haystacks[idx]
 		local item = flat_items[idx]
 		local prefixed_title = prefix and prefix .. ' / ' .. (item.title or '') or item.title
 
 		if item.selectable ~= false and not (item.items and recursive) and not seen[item] then
 			local bold = item.bold or options.font_bold
 			local font_color = item.active and fgt or bgt
-			local ass_safe_title = highlight_match(matched_title, positions, font_color, bold) or nil
+			local ass_safe_title = highlight_match(item.title or '', positions, font_color, bold) or nil
 			local new_item = table_assign({}, item)
 			new_item.title = prefixed_title
 			new_item.ass_safe_title = prefix and prefix .. ' / ' .. (ass_safe_title or '') or ass_safe_title
@@ -882,8 +882,8 @@ function search_items(items, query, recursive, prefix)
 	end
 
 	for _, item in ipairs(items) do
-		local title = item.title and item.title:lower()
-		local hint = item.hint and item.hint:lower()
+		local title = romanization and item.title and lower_non_ascii(item.title):lower()
+		local hint = item.hint and lower_non_ascii(item.hint):lower()
 		local bold = item.bold or options.font_bold
 		local font_color = item.active and fgt or bgt
 		local ass_safe_title = nil
@@ -892,7 +892,7 @@ function search_items(items, query, recursive, prefix)
 			local score = 0
 			local match = false
 
-			if title and romanization then
+			if title then
 				local ligature_conv_title, ligature_roman = char_conv(title, true)
 				local initials_arr_conv, initials_roman = char_conv(title, false)
 				local initials_conv_title = concat(initials(initials_arr_conv))
