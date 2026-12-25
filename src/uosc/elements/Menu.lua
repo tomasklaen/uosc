@@ -562,6 +562,7 @@ end
 function Menu:activate_one_value(value, menu_id)
 	local menu = self:get_menu(menu_id)
 	if not menu then return end
+	self:deactivate_items(menu_id)
 	local index = itable_find(menu.items, function(item) return item.value == value end)
 	self:activate_index(index, menu_id)
 end
