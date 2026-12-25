@@ -648,6 +648,29 @@ function find_string_segment_bound(str, cursor, direction)
 	end
 end
 
+-- Returns position of the character that starts a comment, ignoring those inside quoted arguments (`"#ff0000"`).
+---@param str string
+---@param comment_char string Single character that starts a comment, e.g. `#`.
+---@return integer|nil
+function find_comment_start(str, comment_char)
+	local quote, i = nil, 1
+	while i <= #str do
+		local char = str:sub(i, i)
+		if quote then
+			if char == quote then
+				quote = nil
+			elseif char == '\\' and quote == '"' then
+				i = i + 1 -- skip escaped character
+			end
+		elseif char == comment_char then
+			return i
+		elseif (char == '"' or char == '\'') and (i == 1 or str:find('^%s', i - 1)) then
+			quote = char
+		end
+		i = i + 1
+	end
+end
+
 -- Highlight matching text in a string.
 ---@param text string
 ---@param byte_positions number[]
