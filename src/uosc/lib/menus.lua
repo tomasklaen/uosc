@@ -572,28 +572,6 @@ do
 
 	local function is_uosc_menu_comment(v) return v:match('^!') or v:match('^menu:') end
 
-	-- Returns position of the `#` that starts a comment, ignoring those inside quoted arguments (`"#ff0000"`).
-	---@param str string
-	---@return integer|nil
-	local function find_comment_start(str)
-		local quote, i = nil, 1
-		while i <= #str do
-			local char = str:sub(i, i)
-			if quote then
-				if char == quote then
-					quote = nil
-				elseif char == '\\' and quote == '"' then
-					i = i + 1 -- skip escaped character
-				end
-			elseif char == '#' then
-				return i
-			elseif (char == '"' or char == '\'') and (i == 1 or str:find('^%s', i - 1)) then
-				quote = char
-			end
-			i = i + 1
-		end
-	end
-
 	-- Returns all relevant bindings from `input.conf`, even if they are overwritten
 	-- (same key bound to something else later) or have no keys (uosc menu items).
 	function get_all_user_bindings()
@@ -626,7 +604,7 @@ do
 
 		for line in input_conf_iterator do
 			local key, rest = string.match(line, '%s*([%S]+)%s+(.*)$')
-			local comment_start = rest and find_comment_start(rest)
+			local comment_start = rest and find_comment_start(rest, '#')
 			local command = rest and trim(rest:sub(1, (comment_start or 0) - 1))
 			local comment = comment_start and rest:sub(comment_start + 1):match('^(.-)%s*$')
 			local is_commented_out = key and key:sub(1, 1) == '#'
