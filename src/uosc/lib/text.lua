@@ -562,25 +562,25 @@ do
 				line_width = line_width + char_width
 				if (char_end == #text_line) or itable_has(wrap_at_chars, char) then
 					local remove = itable_has(remove_when_wrap, char)
-					local line_width_after_remove = line_width - (remove and char_width or 0)
-					if line_width_after_remove < target_line_width then
+					local removed_width = remove and char_width or 0
+					-- Wrap at the previous opportunity if it's closer to the target
+					if before_end and
+						(target_line_width - before_width) < (line_width - removed_width - target_line_width) then
+						lines[#lines + 1] = text_line:sub(line_start, before_end)
+						line_start = before_line_start
+						line_width = line_width - before_width - before_removed_width + scale_offset
+						before_end = nil
+					end
+					if line_width - removed_width < target_line_width then
 						before_end = remove and char_start - 1 or char_end
-						before_width = line_width_after_remove
+						before_width = line_width - removed_width
 						before_line_start = char_end + 1
-						before_removed_width = remove and char_width or 0
+						before_removed_width = removed_width
 					else
-						if (target_line_width - before_width) <
-							(line_width_after_remove - target_line_width) then
-							lines[#lines + 1] = text_line:sub(line_start, before_end)
-							line_start = before_line_start
-							line_width = line_width - before_width - before_removed_width + scale_offset
-						else
-							lines[#lines + 1] = text_line:sub(line_start, remove and char_start - 1 or char_end)
-							line_start = char_end + 1
-							line_width = scale_offset
-						end
-						before_end = line_start
-						before_width = scale_offset
+						lines[#lines + 1] = text_line:sub(line_start, remove and char_start - 1 or char_end)
+						line_start = char_end + 1
+						line_width = scale_offset
+						before_end = nil
 					end
 				end
 			end
