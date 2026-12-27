@@ -12,7 +12,7 @@ function need_romanization() return false end
 require('lib/std')
 require('lib/text')
 fzy = require('lib/fzy')
-require('elements/Menu')
+local Menu = require('elements/Menu')
 
 local pass = true
 local function check(name, actual, expected)
@@ -61,6 +61,13 @@ check('capital letter bonus', search('b', {{title = 'fooba'}, {title = 'fooBa'}}
 -- Highlights the original title at the right place
 local highlighted = search_items({{title = 'Мир'}}, 'м')[1].ass_safe_title
 check('highlight', highlighted, '{\\c&HMATCH&\\b0}М{\\c&HBGT&}ир')
+
+-- Deletes whole characters after the cursor
+for query, expected in pairs({['aéb'] = 'ab', ['aяb'] = 'ab', ['a日b'] = 'ab', ['a🙂b'] = 'ab', ['abc'] = 'ac', ['a'] = 'a'}) do
+	local menu = setmetatable({current = {search = {query = query, cursor = 1}}, search_trigger = function() end}, {__index = Menu})
+	menu:search_query_delete()
+	check('delete', menu.current.search.query, expected)
+end
 
 if pass then
 	print('All pass')
