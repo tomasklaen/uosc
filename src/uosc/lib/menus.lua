@@ -50,7 +50,7 @@ end
 
 ---@alias TrackEventRemove {type: 'remove' | 'delete', index: number; value: any;}
 ---@alias TrackEventReload {type: 'reload', index: number; value: any;}
----@param opts {type: string; title: string; list_prop: string; active_prop?: string; footnote?: string; serializer: fun(list: any, active: any): MenuDataItem[]; actions?: MenuAction[]; actions_place?: 'inside'|'outside'; on_paste: fun(event: MenuEventPaste); on_move?: fun(event: MenuEventMove); on_activate?: fun(event: MenuEventActivate); on_remove?: fun(event: TrackEventRemove); on_delete?: fun(event: TrackEventRemove); on_reload?: fun(event: TrackEventReload); on_key?: fun(event: MenuEventKey, close: fun())}
+---@param opts {type: string; title: string; list_prop: string; active_prop?: string; footnote?: string; serializer: fun(list: any, active: any): MenuDataItem[]; actions?: MenuAction[]; actions_place?: 'inside'|'outside'; on_paste: fun(event: MenuEventPaste); on_move?: fun(event: MenuEventMove); on_activate?: fun(event: MenuEventActivate); on_remove?: fun(event: TrackEventRemove); on_delete?: fun(event: TrackEventRemove); on_reload?: fun(event: TrackEventReload); on_key?: fun(event: MenuEventKey, close: fun()); bind_keys?: string[]}
 function create_self_updating_menu_opener(opts)
 	return function()
 		if Menu:is_open(opts.type) then
@@ -146,6 +146,7 @@ function create_self_updating_menu_opener(opts)
 			selected_index = selected_index,
 			on_move = opts.on_move and 'callback' or nil,
 			on_paste = opts.on_paste and 'callback' or nil,
+			bind_keys = opts.bind_keys,
 		}, function(event)
 			if event.type == 'activate' then
 				if (event.action == 'move_up' or event.action == 'move_down') and opts.on_move then
@@ -304,7 +305,12 @@ function create_select_tracklist_type_menu_opener(opts)
 	end
 
 	local function reload(id)
-		if id then mp.commandv(opts.type .. '-reload', id) end
+		for _, track in ipairs(mp.get_property_native('track-list')) do
+			if track.type == opts.type and track.id == id and track.external then
+				mp.commandv(opts.type .. '-reload', id)
+				return
+			end
+		end
 	end
 	local function remove(id)
 		if id then mp.commandv(opts.type .. '-remove', id) end
@@ -353,6 +359,7 @@ function create_select_tracklist_type_menu_opener(opts)
 		serializer = serialize_tracklist,
 		on_activate = handle_activate,
 		on_key = handle_key,
+		bind_keys = {'f5'},
 		actions_place = 'outside',
 		on_paste = function(event) load_track(opts.type, event.value) end,
 	})
